@@ -5,26 +5,26 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Flipbook: Aku Cinta Islam</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- PDF.js untuk membaca fail PDF -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
     <script>
         pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
     </script>
-    <!-- PageFlip.js untuk efek membalik halaman -->
     <script src="https://cdn.jsdelivr.net/npm/page-flip/dist/js/page-flip.browser.js"></script>
     <style>
         body {
             background-color: #f3f4f6;
             background-image: radial-gradient(#d1d5db 1px, transparent 1px);
             background-size: 20px 20px;
+            overflow: hidden; /* Mengeliminasi scrollbar x dan y */
+            margin: 0;
+            padding: 0;
         }
         .flipbook-container {
             display: flex;
             justify-content: center;
             align-items: center;
             width: 100%;
-            height: calc(100vh - 120px);
-            overflow: hidden;
+            height: 100%;
             perspective: 1200px;
         }
         .page {
@@ -52,10 +52,9 @@
         }
     </style>
 </head>
-<body class="flex flex-col min-h-screen font-sans text-gray-800">
+<body class="flex flex-col h-screen w-screen font-sans text-gray-800">
 
-    <!-- Header & Kontrol -->
-    <header class="bg-white shadow-md p-4 z-10 flex flex-col sm:flex-row justify-between items-center gap-4">
+    <header class="bg-white shadow-md p-4 z-10 flex flex-col sm:flex-row justify-between items-center gap-4 shrink-0">
         <div class="flex items-center gap-3">
             <div class="bg-green-700 text-white p-2 rounded-lg">
                 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
@@ -68,34 +67,43 @@
 
         <div class="flex items-center gap-3">
             <div class="flex gap-2" id="nav-controls" style="display: none;">
-                <button id="btn-prev" class="p-2 bg-gray-200 hover:bg-gray-300 rounded-full transition-colors">
+                <button id="btn-first" class="p-2 bg-gray-200 hover:bg-gray-300 rounded-full transition-colors" title="Ke Halaman Pertama">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m11 17-5-5 5-5"/><path d="m18 17-5-5 5-5"/></svg>
+                </button>
+                
+                <button id="btn-prev" class="p-2 bg-gray-200 hover:bg-gray-300 rounded-full transition-colors" title="Halaman Sebelumnya">
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
                 </button>
+                
                 <span id="page-info" class="py-2 text-sm font-medium w-16 text-center">...</span>
-                <button id="btn-next" class="p-2 bg-gray-200 hover:bg-gray-300 rounded-full transition-colors">
+                
+                <button id="btn-next" class="p-2 bg-gray-200 hover:bg-gray-300 rounded-full transition-colors" title="Halaman Selanjutnya">
                     <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+                </button>
+
+                <button id="btn-last" class="p-2 bg-gray-200 hover:bg-gray-300 rounded-full transition-colors" title="Ke Halaman Terakhir">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m13 17 5-5-5-5"/><path d="m6 17 5-5-5-5"/></svg>
                 </button>
             </div>
         </div>
     </header>
 
-    <!-- Status Memuat -->
-    <div id="loading-state" class="flex-1 flex flex-col justify-center items-center text-gray-500">
-        <svg class="animate-spin -ml-1 mr-3 h-10 w-10 text-green-600 mb-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-        </svg>
-        <p id="loading-text" class="text-center px-4">Memuat dokumen "desain.pdf"...</p>
-    </div>
-
-    <!-- Wadah Flipbook -->
-    <div class="flipbook-container" id="flipbook-wrapper" style="display: none;">
-        <div id="book">
-            <!-- Halaman akan diinjeksi melalui JavaScript -->
+    <main class="flex-1 w-full relative overflow-hidden flex flex-col justify-center items-center">
+        <div id="loading-state" class="flex-1 flex flex-col justify-center items-center text-gray-500">
+            <svg class="animate-spin -ml-1 mr-3 h-10 w-10 text-green-600 mb-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            <p id="loading-text" class="text-center px-4">Memuat dokumen "desain.pdf"...</p>
         </div>
-    </div>
+
+        <div class="flipbook-container" id="flipbook-wrapper" style="display: none;">
+            <div id="book">
+                </div>
+        </div>
+    </main>
     
-    <footer class="bg-white shadow-md p-4 z-10 flex flex-col sm:flex-row justify-center items-center gap-4 text-sm font-medium text-gray-600">
+    <footer class="bg-white shadow-md p-4 z-10 flex flex-col sm:flex-row justify-center items-center gap-4 text-sm font-medium text-gray-600 shrink-0">
         <p>&copy; Riyan Sumarno | Giting Creative</p>
     </footer>
     
@@ -106,8 +114,11 @@
             const flipbookWrapper = document.getElementById('flipbook-wrapper');
             const bookContainer = document.getElementById('book');
             const navControls = document.getElementById('nav-controls');
+            
+            const btnFirst = document.getElementById('btn-first');
             const btnPrev = document.getElementById('btn-prev');
             const btnNext = document.getElementById('btn-next');
+            const btnLast = document.getElementById('btn-last');
             const pageInfo = document.getElementById('page-info');
 
             let pageFlip = null;
@@ -125,18 +136,15 @@
                 }
 
                 try {
-                    // Memuat fail PDF secara asinkronus dari path yang sama
                     const loadingTask = pdfjsLib.getDocument(url);
                     const pdf = await loadingTask.promise;
                     const numPages = pdf.numPages;
                     const pages = [];
 
-                    // Proses rendering halaman
                     for (let i = 1; i <= numPages; i++) {
                         loadingText.innerText = `Memproses halaman ${i} dari ${numPages}...`;
                         const page = await pdf.getPage(i);
                         
-                        // Menyesuaikan skala resolusi untuk ketajaman gambar
                         const viewport = page.getViewport({ scale: 2.0 }); 
                         const canvas = document.createElement('canvas');
                         const ctx = canvas.getContext('2d');
@@ -145,11 +153,9 @@
 
                         await page.render({ canvasContext: ctx, viewport: viewport }).promise;
 
-                        // Konversi kanvas ke elemen HTML untuk page-flip
                         const pageElement = document.createElement('div');
                         pageElement.className = 'page';
                         
-                        // Efek sampul untuk halaman pertama dan terakhir
                         if (i === 1) {
                             pageElement.classList.add('page-cover', 'page-cover-top');
                         }
@@ -164,15 +170,14 @@
                         bookContainer.appendChild(pageElement);
                     }
 
-                    // Inisialisasi pustaka PageFlip
                     loadingState.style.display = 'none';
                     flipbookWrapper.style.display = 'flex';
                     navControls.style.display = 'flex';
 
                     pageFlip = new St.PageFlip(bookContainer, {
-                        width: 450, // Lebar dasar
-                        height: 600, // Tinggi dasar
-                        size: "stretch", // Menyesuaikan proporsi layar
+                        width: 450, 
+                        height: 600, 
+                        size: "stretch", 
                         minWidth: 315,
                         maxWidth: 1000,
                         minHeight: 420,
@@ -185,16 +190,16 @@
 
                     pageFlip.loadFromHTML(document.querySelectorAll('.page'));
 
-                    // Pemutakhiran indikator halaman
                     pageFlip.on('flip', (e) => {
                         pageInfo.innerText = `${e.data + 1} / ${numPages}`;
                     });
 
                     pageInfo.innerText = `1 / ${numPages}`;
 
-                    // Pemetaan tombol navigasi
-                    btnPrev.addEventListener('click', () => pageFlip.flipPrev());
-                    btnNext.addEventListener('click', () => pageFlip.flipNext());
+                    btnPrev.onclick = () => pageFlip.flipPrev();
+                    btnNext.onclick = () => pageFlip.flipNext();
+                    btnFirst.onclick = () => pageFlip.turnToPage(0);
+                    btnLast.onclick = () => pageFlip.turnToPage(numPages - 1);
 
                 } catch (error) {
                     console.error('Terjadi kesalahan komputasi:', error);
@@ -202,7 +207,6 @@
                 }
             }
 
-            // Eksekusi otomatis saat dokumen web siap
             loadPDF('desain.pdf');
         });
     </script>
